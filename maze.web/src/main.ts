@@ -351,6 +351,55 @@ function action(): void {
     else if (mode === 'menu') void executeTitle(title.selected);
     else if (paused) setPaused(false);
 }
+const cabinet = element('cabinet', HTMLElement);
+let titleSwipe: { id: number; x: number; y: number; direction?: Direction } | undefined;
+let suppressSwipeClick = false;
+function titleSwipeActive(): boolean {
+    return mode === 'menu' && aboutScreen.hidden && !starting && !graphicsLost && !document.hidden;
+}
+cabinet.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) {
+        if (titleSwipe) suppressSwipeClick = true;
+        titleSwipe = undefined;
+        return;
+    }
+    suppressSwipeClick = false;
+    if (event.pointerType !== 'touch' || !titleSwipeActive()) return;
+    titleSwipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+function trackTitleSwipe(event: PointerEvent): void {
+    if (!titleSwipe || titleSwipe.id !== event.pointerId || titleSwipe.direction) return;
+    const x = event.clientX - titleSwipe.x, y = event.clientY - titleSwipe.y;
+    if (Math.max(Math.abs(x), Math.abs(y)) < 24) return;
+    titleSwipe.direction = Math.abs(y) >= Math.abs(x) ? (y > 0 ? 'down' : 'up') : (x > 0 ? 'right' : 'left');
+    suppressSwipeClick = true;
+}
+cabinet.addEventListener('pointermove', trackTitleSwipe);
+cabinet.addEventListener('pointerup', event => {
+    trackTitleSwipe(event);
+    if (!titleSwipe || titleSwipe.id !== event.pointerId) return;
+    const direction = titleSwipe.direction;
+    titleSwipe = undefined;
+    if (!direction || !titleSwipeActive()) return;
+    title.hover = -1;
+    title.hoverOpacity.fill(0);
+    if (direction === 'up' || direction === 'down') navigateScreen(direction);
+    else void executeTitle(title.selected, direction === 'left');
+});
+function cancelTitleSwipe(): void { titleSwipe = undefined; }
+cabinet.addEventListener('pointercancel', cancelTitleSwipe);
+cabinet.addEventListener('lostpointercapture', cancelTitleSwipe);
+window.addEventListener('blur', cancelTitleSwipe);
+document.addEventListener('visibilitychange', cancelTitleSwipe);
+host.addEventListener('webglcontextlost', cancelTitleSwipe, true);
+cabinet.addEventListener('click', event => {
+    // Touch browsers synthesize a click after pointerup, even when it completed a swipe.
+    if (suppressSwipeClick && event.detail !== 0) {
+        suppressSwipeClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+}, true);
 for (const [index, button] of titleButtons.entries()) {
     button.addEventListener('click', () => { void executeTitle(index); });
     button.addEventListener('pointerenter', () => { title.hover = index; presentationDirty = true; });

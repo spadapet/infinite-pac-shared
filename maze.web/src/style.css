@@ -8,6 +8,7 @@ body { margin: 0; overflow: hidden; }
 #game canvas { display: block; }
 .screen-controls { position: absolute; transform-origin: top left; pointer-events: none; }
 .screen-controls button { position: absolute; padding: 0; border: 0; border-radius: 0; background: transparent; color: transparent; cursor: pointer; pointer-events: auto; touch-action: manipulation; outline: none; }
+#menu button { touch-action: none; }
 #pause-menu { position: absolute; inset: 0; pointer-events: none; }
 .play-control { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); width: 32px; height: 32px; padding: 0; border: 1px solid #ffffff80; background: #ffffff20; color: #ffffff80; cursor: pointer; pointer-events: auto; }
 .play-control:hover { color: white; border-color: white; background: #ffffff40; }
